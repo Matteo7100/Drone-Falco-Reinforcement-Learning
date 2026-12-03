@@ -1,0 +1,17 @@
+{
+  "mass": 4.0,
+  "arm_length": 0.15,
+  "inertia": [0.02095, 0.02725, 0.045],
+  "kf": 6.11e-8,
+  "km": 1.5e-9,
+  "max_thrust": 30.0,
+  "motor_tau": 0.04,
+  "physics_dt": 0.004,
+  "control_dt": 0.02,
+  "episode_seconds": 15.0,
+  "target": [0.0, 0.0, 3.0],
+  "randomize": true,
+  "wind_std": 0.8,
+  "sensor_noise": 0.0,
+  "ground_effect": false
+}

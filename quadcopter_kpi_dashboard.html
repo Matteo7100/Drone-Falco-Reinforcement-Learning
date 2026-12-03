@@ -1,207 +1,65 @@
-
-<h2 class="sr-only">Quadcopter PPO policy evaluation dashboard — upload your eval_results.json to populate all KPI panels.</h2>
-
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Falco · Valutazione hovering</title>
 <style>
-  .dash { padding: 1rem 0; font-family: var(--font-sans); }
-  .upload-zone { border: 1.5px dashed var(--color-border-secondary); border-radius: var(--border-radius-lg); padding: 2rem; text-align: center; margin-bottom: 1.5rem; cursor: pointer; transition: background 0.15s; }
-  .upload-zone:hover { background: var(--color-background-secondary); }
-  .upload-zone input { display: none; }
-  .upload-label { font-size: 14px; color: var(--color-text-secondary); display: block; margin-top: 6px; }
-  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
-  .kpi-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.85rem 1rem; }
-  .kpi-label { font-size: 12px; color: var(--color-text-secondary); margin: 0 0 4px; }
-  .kpi-value { font-size: 22px; font-weight: 500; color: var(--color-text-primary); margin: 0; line-height: 1.2; }
-  .kpi-sub { font-size: 11px; color: var(--color-text-tertiary); margin: 2px 0 0; }
-  .section-title { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); margin: 1.5rem 0 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; }
-  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 1.5rem; }
-  .chart-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; }
-  .chart-title { font-size: 13px; color: var(--color-text-secondary); margin: 0 0 0.75rem; }
-  .term-bar-wrap { margin-bottom: 1.5rem; }
-  .term-bar { display: flex; height: 24px; border-radius: var(--border-radius-md); overflow: hidden; gap: 2px; }
-  .term-seg { display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; transition: flex 0.4s; }
-  .legend { display: flex; gap: 16px; margin-top: 8px; font-size: 12px; color: var(--color-text-secondary); }
-  .legend span { display: flex; align-items: center; gap: 5px; }
-  .dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
-  .ep-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  .ep-table th { text-align: left; padding: 6px 8px; color: var(--color-text-secondary); border-bottom: 0.5px solid var(--color-border-tertiary); font-weight: 500; }
-  .ep-table td { padding: 5px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); color: var(--color-text-primary); }
-  .ep-table tr:last-child td { border-bottom: none; }
-  .pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 500; }
-  .pill-ok { background: #EAF3DE; color: #3B6D11; }
-  .pill-flip { background: #FAECE7; color: #993C1D; }
-  .pill-oob { background: #FAEEDA; color: #854F0B; }
-  @media (prefers-color-scheme: dark) {
-    .pill-ok { background: #27500A; color: #C0DD97; }
-    .pill-flip { background: #712B13; color: #F0997B; }
-    .pill-oob { background: #633806; color: #FAC775; }
-  }
-  @media (max-width: 520px) { .charts-grid { grid-template-columns: 1fr; } }
+:root{font-family:system-ui,sans-serif;color:#142234;background:#edf2f7}body{max-width:1200px;margin:32px auto;padding:0 24px}h1{font-size:30px;margin-bottom:6px}.muted{color:#52657c}input,select{font:inherit;padding:10px;border:1px solid #bccbda;border-radius:6px;background:white}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin:24px 0}.card,section{background:white;border-radius:12px;padding:20px;border:1px solid #d8e1ea}.card strong{display:block;font-size:26px;margin-top:8px}.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px}canvas{width:100%;height:280px}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:10px;border-bottom:1px solid #e1e7ef}.table-wrap{overflow:auto;margin-top:20px}.pass{color:#147452}.fail{color:#a84037}#error{color:#a84037}#details{margin:14px 0;white-space:pre-wrap}@media(max-width:720px){.charts{grid-template-columns:1fr}body{padding:0 12px}}
 </style>
-
-<div class="dash">
-  <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
-    <i class="ti ti-file-upload" style="font-size:28px; color: var(--color-text-tertiary);" aria-hidden="true"></i>
-    <span class="upload-label">Click to upload <strong>eval_results.json</strong> — or drag and drop</span>
-    <input type="file" id="fileInput" accept=".json">
-  </div>
-
-  <div id="dashboard" style="display:none;">
-    <div class="kpi-grid" id="kpiGrid"></div>
-
-    <div class="section-title">Termination breakdown</div>
-    <div class="term-bar-wrap">
-      <div class="term-bar" id="termBar"></div>
-      <div class="legend" id="termLegend"></div>
-    </div>
-
-    <div class="section-title">Per-episode metrics</div>
-    <div class="charts-grid">
-      <div class="chart-card">
-        <p class="chart-title">Distance to target over time — mean ± std across episodes</p>
-        <div style="position:relative; height:200px;"><canvas id="distChart" role="img" aria-label="Distance to target over time"></canvas></div>
-      </div>
-      <div class="chart-card">
-        <p class="chart-title">Reward distribution per episode</p>
-        <div style="position:relative; height:200px;"><canvas id="rewardChart" role="img" aria-label="Reward per episode bar chart"></canvas></div>
-      </div>
-      <div class="chart-card">
-        <p class="chart-title">Hover time per episode (s within 0.3 m)</p>
-        <div style="position:relative; height:200px;"><canvas id="hoverChart" role="img" aria-label="Hover time per episode"></canvas></div>
-      </div>
-      <div class="chart-card">
-        <p class="chart-title">Steady-state error per episode (m)</p>
-        <div style="position:relative; height:200px;"><canvas id="ssChart" role="img" aria-label="Steady-state error per episode"></canvas></div>
-      </div>
-    </div>
-
-    <div class="section-title">Episode log</div>
-    <div style="overflow-x:auto;">
-      <table class="ep-table" id="epTable">
-        <thead><tr>
-          <th>#</th><th>Termination</th><th>Reward</th><th>Hover (s)</th>
-          <th>SS error (m)</th><th>Settling (s)</th><th>Max tilt (°)</th><th>Ctrl effort</th>
-        </tr></thead>
-        <tbody id="epBody"></tbody>
-      </table>
-    </div>
-  </div>
+</head>
+<body>
+<p class="muted">FALCO / REINFORCEMENT LEARNING</p>
+<h1>Quanto è stabile l’hovering?</h1>
+<p class="muted">Il successo richiede un episodio completo e hovering stabile negli ultimi secondi. La sopravvivenza è misurata separatamente.</p>
+<label for="file">Carica un risultato JSON v2</label> <input id="file" type="file" accept=".json">
+<p id="error" role="alert"></p><p id="details" class="muted"></p>
+<div id="dashboard" hidden>
+<div class="cards" id="cards"></div>
+<div class="charts">
+<section><h2>Errore di posizione</h2><p class="muted">Una linea per episodio; ogni linea termina alla fine della sua simulazione.</p><canvas id="distance" role="img" aria-label="Errore in metri nel tempo"></canvas></section>
+<section><h2>Tempo in hovering</h2><p class="muted">Posizione, velocità, inclinazione e velocità angolare devono rispettare tutte le soglie.</p><canvas id="hover" role="img" aria-label="Secondi di hovering per episodio"></canvas></section>
 </div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<section class="table-wrap"><h2>Risultati per episodio</h2><table><thead><tr><th>Seed</th><th>Esito</th><th>Termine</th><th>RMSE m</th><th>Hover s</th><th>Cattura s</th><th>Errore finale m</th><th>Saturazione</th></tr></thead><tbody id="rows"></tbody></table></section>
+</div>
 <script>
-const fileInput = document.getElementById('fileInput');
-const dropZone  = document.getElementById('dropZone');
-
-dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.style.background='var(--color-background-secondary)'; });
-dropZone.addEventListener('dragleave', () => { dropZone.style.background=''; });
-dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.style.background=''; load(e.dataTransfer.files[0]); });
-fileInput.addEventListener('change', () => load(fileInput.files[0]));
-
-function load(file) {
-  const reader = new FileReader();
-  reader.onload = e => { try { render(JSON.parse(e.target.result)); } catch(err) { alert('Invalid JSON: ' + err.message); }};
-  reader.readAsText(file);
+'use strict';
+let current = null;
+const $ = id => document.getElementById(id);
+const fmt = (v, n=2) => v == null ? '—' : Number(v).toFixed(n);
+const colors = ['#197eaa','#159572','#b46b20','#a14468','#745bc0','#475a71'];
+function card(label,value){const item=document.createElement('div');item.className='card';const small=document.createElement('span');small.textContent=label;const strong=document.createElement('strong');strong.textContent=value;item.append(small,strong);$('cards').append(item)}
+function axes(canvas,xmax,ymax,xlabel,ylabel){
+ const ratio=window.devicePixelRatio||1,w=canvas.clientWidth,h=280;canvas.width=w*ratio;canvas.height=h*ratio;
+ const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);const left=52,top=14,right=w-14,bottom=h-44;
+ const x=v=>left+v/xmax*(right-left),y=v=>bottom-v/ymax*(bottom-top);
+ ctx.font='12px system-ui';ctx.fillStyle='#52657c';ctx.strokeStyle='#d8e1ea';
+ for(let i=0;i<=4;i++){const v=ymax*i/4;ctx.beginPath();ctx.moveTo(left,y(v));ctx.lineTo(right,y(v));ctx.stroke();ctx.fillText(fmt(v,1),2,y(v)+4);ctx.fillText(fmt(xmax*i/4,1),x(xmax*i/4)-8,bottom+20)}
+ ctx.fillText(xlabel,(w-120)/2,bottom+38);ctx.fillText(ylabel,left,top+8);return {ctx,x,y};
 }
-
-function fmt(v, d=2) { return v == null ? '—' : Number(v).toFixed(d); }
-
-function render(data) {
-  document.getElementById('dropZone').style.display = 'none';
-  document.getElementById('dashboard').style.display = 'block';
-
-  const agg = data.aggregate;
-  const eps = data.episodes;
-
-  const kpis = [
-    { label: 'Success rate',      value: (agg.success_rate*100).toFixed(0)+'%',   sub: eps.length+' episodes' },
-    { label: 'Settling time',     value: agg.settling_time_s_mean != null ? fmt(agg.settling_time_s_mean,1)+' s' : '—', sub: (agg.settling_time_s_success*100).toFixed(0)+'% converged' },
-    { label: 'SS error',          value: fmt(agg.steady_state_error_m_mean,3)+' m', sub: '±'+fmt(agg.steady_state_error_m_std,3) },
-    { label: 'Hover time',        value: fmt(agg.hover_time_s_mean,1)+' s',         sub: '±'+fmt(agg.hover_time_s_std,1) },
-    { label: 'Max tilt',          value: fmt(agg.max_tilt_deg_mean,1)+'°',          sub: '±'+fmt(agg.max_tilt_deg_std,1) },
-    { label: 'Mean speed',        value: fmt(agg.mean_speed_ms_mean,3)+' m/s',      sub: '' },
-    { label: 'Ctrl effort',       value: fmt(agg.ctrl_effort_mean,4),               sub: 'mean sq. action' },
-    { label: 'Overshoot',         value: fmt(agg.overshoot_m_mean,3)+' m',          sub: 'post first reach' },
-  ];
-
-  const grid = document.getElementById('kpiGrid');
-  grid.innerHTML = kpis.map(k => `
-    <div class="kpi-card">
-      <p class="kpi-label">${k.label}</p>
-      <p class="kpi-value">${k.value}</p>
-      ${k.sub ? `<p class="kpi-sub">${k.sub}</p>` : ''}
-    </div>`).join('');
-
-  const ok   = agg.success_rate;
-  const flip = agg.flip_rate;
-  const oob  = agg.out_of_bounds_rate;
-  document.getElementById('termBar').innerHTML = [
-    { pct: ok,   color: '#639922', label: 'Timeout' },
-    { pct: flip, color: '#D85A30', label: 'Flip' },
-    { pct: oob,  color: '#BA7517', label: 'Out of bounds' },
-  ].filter(s => s.pct > 0).map(s => `
-    <div class="term-seg" style="flex:${s.pct}; background:${s.color}; color:#fff;">
-      ${s.pct > 0.08 ? Math.round(s.pct*100)+'%' : ''}
-    </div>`).join('');
-  document.getElementById('termLegend').innerHTML = [
-    { color:'#639922', label:'Timeout (survived)' },
-    { color:'#D85A30', label:'Flip' },
-    { color:'#BA7517', label:'Out of bounds' },
-  ].map(l => `<span><span class="dot" style="background:${l.color}"></span>${l.label}</span>`).join('');
-
-  const distArrays = eps.map(ep => ep.dist_to_target);
-  const maxLen = Math.max(...distArrays.map(a => a.length));
-  const meanDist = [], stdDist = [], step = Math.max(1, Math.floor(maxLen/60));
-  for (let i = 0; i < maxLen; i += step) {
-    const vals = distArrays.map(a => a[Math.min(i, a.length-1)]);
-    const m = vals.reduce((s,v)=>s+v,0)/vals.length;
-    const s = Math.sqrt(vals.reduce((s,v)=>s+(v-m)**2,0)/vals.length);
-    meanDist.push(m); stdDist.push(s);
-  }
-  const labels = meanDist.map((_,i) => (i*step*0.01).toFixed(1));
-  new Chart(document.getElementById('distChart'), {
-    type: 'line',
-    data: {
-      labels,
-      datasets: [
-        { label:'Mean dist', data: meanDist, borderColor:'#378ADD', backgroundColor:'rgba(55,138,221,0.08)', borderWidth:2, pointRadius:0, fill:false },
-        { label:'+1 SD',     data: meanDist.map((v,i)=>v+stdDist[i]), borderColor:'rgba(55,138,221,0.2)', borderWidth:0, pointRadius:0, fill:'+1' },
-        { label:'-1 SD',     data: meanDist.map((v,i)=>Math.max(0,v-stdDist[i])), borderColor:'rgba(55,138,221,0.2)', backgroundColor:'rgba(55,138,221,0.08)', borderWidth:0, pointRadius:0, fill:false },
-      ]
-    },
-    options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, scales:{ x:{title:{display:true,text:'time (s)',font:{size:11}},ticks:{maxTicksLimit:8}}, y:{title:{display:true,text:'distance (m)',font:{size:11}},min:0} } }
-  });
-
-  const epNums = eps.map((_,i)=>i+1);
-  new Chart(document.getElementById('rewardChart'), {
-    type: 'bar',
-    data: { labels: epNums, datasets: [{ label:'Reward', data: eps.map(e=>e.total_reward), backgroundColor: eps.map(e => e.termination==='timeout' ? '#3B6D11' : e.termination==='flip' ? '#993C1D' : '#854F0B'), borderWidth:0 }] },
-    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{title:{display:true,text:'episode',font:{size:11}}}, y:{title:{display:true,text:'total reward',font:{size:11}}} } }
-  });
-
-  new Chart(document.getElementById('hoverChart'), {
-    type: 'bar',
-    data: { labels: epNums, datasets: [{ label:'Hover time (s)', data: eps.map(e=>e.hover_time_s), backgroundColor:'#1D9E75', borderWidth:0 }] },
-    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{title:{display:true,text:'episode',font:{size:11}}}, y:{title:{display:true,text:'seconds',font:{size:11}}, min:0} } }
-  });
-
-  new Chart(document.getElementById('ssChart'), {
-    type: 'bar',
-    data: { labels: epNums, datasets: [{ label:'SS error (m)', data: eps.map(e=>e.steady_state_error_m), backgroundColor:'#7F77DD', borderWidth:0 }] },
-    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{title:{display:true,text:'episode',font:{size:11}}}, y:{title:{display:true,text:'metres',font:{size:11}}, min:0} } }
-  });
-
-  const body = document.getElementById('epBody');
-  const pillClass = t => t==='timeout' ? 'pill-ok' : t==='flip' ? 'pill-flip' : 'pill-oob';
-  body.innerHTML = eps.map((e,i) => `
-    <tr>
-      <td>${i+1}</td>
-      <td><span class="pill ${pillClass(e.termination)}">${e.termination}</span></td>
-      <td>${fmt(e.total_reward,1)}</td>
-      <td>${fmt(e.hover_time_s,1)}</td>
-      <td>${fmt(e.steady_state_error_m,3)}</td>
-      <td>${e.settling_time_s != null ? fmt(e.settling_time_s,1)+' s' : '—'}</td>
-      <td>${fmt(e.max_tilt_deg,1)}</td>
-      <td>${fmt(e.ctrl_effort,4)}</td>
-    </tr>`).join('');
+function draw(data){
+ const eps=data.episodes,dt=data.control_dt;
+ const xmax=Math.max(...eps.map(e=>e.duration_s),dt);let ymax=.3;
+ eps.forEach(e=>e.dist_to_target.forEach(v=>{ymax=Math.max(ymax,v)}));
+ let {ctx,x,y}=axes($('distance'),xmax,ymax*1.1,'Tempo (s)','Errore (m)');
+ eps.forEach((e,k)=>{ctx.strokeStyle=colors[k%colors.length];ctx.globalAlpha=.7;ctx.lineWidth=1.5;ctx.beginPath();e.dist_to_target.forEach((d,i)=>{const t=e.time_s?.[i]??(i+1)*dt;if(i===0)ctx.moveTo(x(t),y(d));else ctx.lineTo(x(t),y(d))});ctx.stroke()});ctx.globalAlpha=1;
+ ({ctx,x,y}=axes($('hover'),Math.max(1,eps.length),Math.max(...eps.map(e=>e.duration_s),dt),'Episodio','Hover (s)'));
+ const width=($('hover').clientWidth-66)/eps.length*.7;
+ eps.forEach((e,i)=>{ctx.fillStyle=e.success?'#159572':'#b46b20';ctx.fillRect(x(i+.15),y(e.hover_time_s),width,y(0)-y(e.hover_time_s))});
 }
+function render(data){
+ if(data.schema_version!==2)throw Error('I risultati storici v1 usano una diversa definizione di successo. Esegui eval_quad.py per creare un JSON v2.');
+ if(!Array.isArray(data.episodes)||!data.episodes.length||!data.aggregate||!(data.control_dt>0))throw Error('Struttura JSON incompleta');
+ current=data;$('dashboard').hidden=false;$('cards').replaceChildren();$('rows').replaceChildren();
+ const a=data.aggregate,c=data.environment;
+ $('details').textContent=`${data.model??'Policy'} · ${data.scenario??'validazione'} · ${data.episodes.length} episodi · dt ${data.control_dt} s\nHover: errore ≤ ${c.hover_radius} m, velocità ≤ ${c.hover_speed} m/s, tilt ≤ ${c.hover_tilt_deg}°, rate ≤ ${c.hover_angular_speed} rad/s. Successo: hold finale ≥ ${c.success_hold_s} s.`;
+ card('Successo stabile',fmt(a.success_rate*100,1)+'%');card('Sopravvivenza',fmt(a.survival_rate*100,1)+'%');
+ card('IC 95% successo',a.success_ci95.map(v=>fmt(v*100,1)+'%').join(' – '));card('RMSE posizione',fmt(a.position_rmse_m_mean,3)+' m');
+ card('Tempo hovering',fmt(a.hover_time_s_mean,1)+' s');card('Cattura (solo raggiunta)',fmt(a.settling_time_s_mean)+' s');
+ card('Errore P95',fmt(a.p95_error_m_mean,3)+' m');card('Saturazione motori',fmt(a.saturation_fraction_mean*100,1)+'%');
+ data.episodes.forEach(e=>{const row=document.createElement('tr');const vals=[e.seed,e.success?'successo':'fallimento',e.termination,fmt(e.position_rmse_m,3),fmt(e.hover_time_s,1),fmt(e.settling_time_s),fmt(e.tail_error_m,3),fmt(e.saturation_fraction*100,1)+'%'];vals.forEach((v,i)=>{const cell=document.createElement('td');cell.textContent=String(v);if(i===1)cell.className=e.success?'pass':'fail';row.append(cell)});$('rows').append(row)});
+ draw(data);
+}
+$('file').addEventListener('change',async event=>{try{const file=event.target.files[0];if(!file)return;render(JSON.parse(await file.text()));$('error').textContent=''}catch(error){$('error').textContent=error.message}});
+window.addEventListener('resize',()=>{if(current)draw(current)});
 </script>
+</body></html>

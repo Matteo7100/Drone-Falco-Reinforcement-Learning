@@ -1,0 +1,64 @@
+{
+  "observation_version": 2,
+  "environment": {
+    "mass": 4.0,
+    "gravity": 9.81,
+    "arm_length": 0.15,
+    "inertia": [
+      0.02095,
+      0.02725,
+      0.045
+    ],
+    "kf": 6.11e-08,
+    "km": 1.5e-09,
+    "max_thrust": 30.0,
+    "motor_tau": 0.04,
+    "linear_drag": 0.15,
+    "quadratic_drag": 0.08,
+    "angular_drag": 0.002,
+    "physics_dt": 0.004,
+    "control_dt": 0.02,
+    "episode_seconds": 15.0,
+    "target": [
+      0.0,
+      0.0,
+      3.0
+    ],
+    "randomize": true,
+    "curriculum": 1.0,
+    "wind_std": 0.8,
+    "wind_tau": 1.5,
+    "sensor_noise": 0.0,
+    "ground_effect": false,
+    "prop_radius": 0.1,
+    "hover_radius": 0.3,
+    "hover_speed": 0.3,
+    "hover_tilt_deg": 10.0,
+    "hover_angular_speed": 0.5,
+    "success_hold_s": 2.0
+  },
+  "arguments": {
+    "timesteps": 737856,
+    "n_envs": 8,
+    "backend": "subproc",
+    "n_steps": 256,
+    "batch_size": 256,
+    "seed": 42,
+    "threads": 1,
+    "device": "cpu",
+    "out": "runs/pilot",
+    "config": null,
+    "resume": "runs/pilot/final_model.zip",
+    "eval_every": 131072,
+    "eval_episodes": 5,
+    "checkpoint_every": 131072,
+    "curriculum_steps": 1000000
+  },
+  "versions": {
+    "numpy": "1.26.4",
+    "torch": "2.14.1",
+    "pybullet": "3.2.7",
+    "gymnasium": "1.4.0",
+    "stable-baselines3": "2.9.0"
+  }
+}

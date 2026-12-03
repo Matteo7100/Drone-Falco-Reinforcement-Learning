@@ -1,4 +1,6 @@
-gym>=0.26.0
-numpy
-pybullet
-torch
+numpy>=1.26,<2
+gymnasium>=1.0,<2
+pybullet==3.2.7
+torch>=2.3,<3
+stable-baselines3>=2.7,<3
+pytest>=8,<10

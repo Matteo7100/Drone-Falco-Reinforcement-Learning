@@ -1,26 +1,28 @@
-<?xml version="1.0" ?>
-<robot name="quadrotor">
+<?xml version="1.0"?>
+<robot name="falco_rigid_quad">
+  <!-- SI: 3 kg box (0.24 x 0.18 x 0.08 m), four 0.25 kg point motors
+       at radial distance 0.15 m. Aggregate inertia; uncalibrated estimates. -->
   <link name="base_link">
     <inertial>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
-      <mass value="1.0"/>
-      <inertia ixx="0.01" ixy="0.0" ixz="0.0" iyy="0.01" iyz="0.0" izz="0.01"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="4.0"/>
+      <inertia ixx="0.02095" iyy="0.02725" izz="0.045" ixy="0" ixz="0" iyz="0"/>
     </inertial>
-    
     <visual>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
-      <geometry>
-        <mesh filename="quadrotor_base.obj" scale="1 1 1"/>
-      </geometry>
-      <material name="grey">
-        <color rgba="0.5 0.5 0.5 1"/>
-      </material>
+      <geometry><box size="0.24 0.18 0.08"/></geometry>
+      <material name="body"><color rgba="0.18 0.26 0.38 1"/></material>
     </visual>
-
-    <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
-      <geometry>
-	<mesh filename="C:\Users\matte\Desktop\FALCO\RL_DRONE_NEW\quadrotor_base.obj" scale="1 1 1"/>      </geometry>
-    </collision>
+    <visual>
+      <origin rpy="0 0 0.78539816339"/>
+      <geometry><box size="0.3 0.025 0.02"/></geometry>
+      <material name="arms"><color rgba="0.9 0.35 0.1 1"/></material>
+    </visual>
+    <visual>
+      <origin rpy="0 0 -0.78539816339"/>
+      <geometry><box size="0.3 0.025 0.02"/></geometry><material name="arms"/>
+    </visual>
+    <collision><geometry><box size="0.24 0.18 0.08"/></geometry></collision>
+    <collision><origin rpy="0 0 0.78539816339"/><geometry><box size="0.3 0.025 0.02"/></geometry></collision>
+    <collision><origin rpy="0 0 -0.78539816339"/><geometry><box size="0.3 0.025 0.02"/></geometry></collision>
   </link>
 </robot>

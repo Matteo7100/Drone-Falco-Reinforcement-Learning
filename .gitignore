@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+tmp/
+output/
+.env
+.env.*
+!.env.example
+
+# Keep generated training runs local. Publish only this reviewed pilot snapshot.
+/runs/*
+!/runs/pilot/
+/runs/pilot/*
+!/runs/pilot/best_model.zip
+!/runs/pilot/config.json
+!/runs/pilot/resume_1791233545752964900.json
+!/runs/pilot/training_summary.json

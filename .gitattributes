@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.png binary
+*.zip binary
+*.pth binary
+# Evidence hashes refer to the original bytes, including their line endings.
+validation/*.json -text -diff linguist-generated=true
+runs/pilot/*.json -text whitespace=cr-at-eol
+legacy/** -text -whitespace linguist-vendored=true
+docs/code_changes.diff -diff linguist-generated=true
